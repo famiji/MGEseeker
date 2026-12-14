@@ -19,13 +19,13 @@ export SCRIPT_DIR
 cat "$LIST" | rush -j "$J" "g={}; n=\$(basename \$g .fna.gz); run_one \"\$g\" \"$OUT/\$n\"" >/dev/null 2>&1
 
 # 汇总检出
-printf "genome\tICE\tphage\tIS\tintegron\tplasmid\ttn3\tcomp_tn\n" > "$OUT/summary.tsv"
+printf "genome\tICE\tphage\tIS\tintegron\tplasmid\tTn3\tcomp_Tn\n" > "$OUT/summary.tsv"
 for s in "$OUT"/*/STATUS.json; do
   [ -f "$s" ] || continue
   python3 - "$s" "$(basename "$(dirname "$s")")" >> "$OUT/summary.tsv" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-print("\t".join(str(x) for x in [sys.argv[2], d.get("ICE"), d.get("phage"), d.get("IS"), d.get("integron"), d.get("plasmid"), d.get("tn3"), d.get("comp_tn")]))
+print("\t".join(str(x) for x in [sys.argv[2], d.get("ICE"), d.get("phage"), d.get("IS"), d.get("integron"), d.get("plasmid"), d.get("Tn3"), d.get("comp_Tn")]))
 PY
 done
 

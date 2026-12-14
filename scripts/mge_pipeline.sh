@@ -86,6 +86,6 @@ json.dump({"done": True,
            "ICE": val(ice, iceok), "phage": val(ph, phok),
            "IS": val(is_, isok), "integron": val(ig, igok),
            "plasmid": val(pl, plok),
-           "tn3": val(t3, t3ok), "comp_tn": val(cn, cnok)},
+           "Tn3": val(t3, t3ok), "comp_Tn": val(cn, cnok)},
           open(st, "w"))
 PY
