@@ -234,8 +234,10 @@ def oritseq(sample_path: Path, regi: str, contig: str, start: int, end: int, roo
     '''
     oritseq = '-'
     fafile = temp_dir / f'{regi}_fororit.fa'   # whole length sequence of ICE
+    seq = getfa(sample_path, contig, start, end)
+    if len(seq) == 0:
+        return oritseq
     with open(fafile,'w') as orif:
-        seq = getfa(sample_path, contig, start, end)
         orif.write('>fororit\n')
         orif.write(str(seq))
         
