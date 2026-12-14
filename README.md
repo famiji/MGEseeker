@@ -36,7 +36,9 @@ flashMGEpipeline/                   git repo (this directory)
 │   ├── phispy_cached.py            PhiSpy wrapper using the saved RF model
 │   ├── integron_annot_parser.py    prodigal header parser for --annot-parser
 │   ├── build_pvog_db.sh            build pVOG consensus DIAMOND db
-│   └── build_isfinder_db.sh        build abricate ISfinder db
+│   ├── build_isfinder_db.sh        build abricate ISfinder db
+│   ├── is_associated_arg.py        IS–AMR proximity report (ISfinder + AMRFinderPlus)
+│   └── composite_transposon.py     composite transposon heuristic (IS pairs + AMR cargo)
 ├── icefinder-opt/                  vendored fork (upstream + local changes)
 ├── models/                         model metadata (json); the .joblib lives in mge_data
 ├── db/MANIFEST.tsv                 DB / model assets: sizes, sha256, sources
