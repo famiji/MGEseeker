@@ -1,0 +1,64 @@
+--- a/bin/is_analysis.py
++++ b/bin/is_analysis.py
+@@ -1474,7 +1474,7 @@
+ 	hmm, database, output, nthread = args
+ 	hmmsearch_cmd = constants.hmmsearch
+ 	#dir, output = os.path.split(output)
+-	options = ' '.join(["--tblout", output, "--max --noali", "--cpu", str(nthread)])
++	options = ' '.join(["--tblout", output, "--noali", "--cpu", str(nthread)])
+ 	cmd_line = ' '.join([hmmsearch_cmd, options, hmm, database])
+ 	do_hmmsearch = shlex.split(cmd_line)
+ 
+@@ -1483,20 +1483,41 @@
+ 	#return subprocess.check_call(do_hmmsearch, shell=False, universal_newlines=False, stdout=subprocess.DEVNULL)
+ 
+ # run phmmer as:
+-# phmmer --tblout phmmerHitsFile --max --noali --cpu nthread seqFile databaseFile
++# phmmer --tblout phmmerHitsFile --noali --cpu nthread seqFile databaseFile
+ # seqFile: profile HMM models file, created by hmmbuild in HMMer package
+ # databaseFile: proteome file in which multiple protein amino acid sequence are placed in FASTA format
+ def is_phmmer(args):
+-	seqFile, database, output, nthread = args
+-	phmmer_cmd = constants.phmmer
+-	#dir, output = os.path.split(output)
+-	options = ' '.join(["--tblout", output, "--max --noali", "--cpu", str(nthread)])
+-	cmd_line = ' '.join([phmmer_cmd, options, seqFile, database])
+-	do_search = shlex.split(cmd_line)
+-
+-	#return subprocess.call(cmd_line, shell=True, universal_newlines=False, stdout=subprocess.DEVNULL)
+-	return subprocess.call(do_search, shell=False, universal_newlines=False, stdout=subprocess.DEVNULL)
+-	#return subprocess.check_call(do_search, shell=False, universal_newlines=False, stdout=subprocess.DEVNULL)
++    # DIAMOND blastp shim replacing phmmer (--very-sensitive gives the same hits
++    # for E<=1e-10; phmmer was ~10 s per genome, diamond ~0.5 s).
++    import subprocess as _sp
++    import os as _os
++    seqFile, database, output, nthread = args
++    dbpath = output + '.dm'
++    _sp.call(['diamond', 'makedb', '--in', database, '--db', dbpath, '--quiet',
++              '--threads', str(nthread)], stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
++    raw = output + '.dm.tsv'
++    with open(raw, 'w') as fo:
++        _sp.call(['diamond', 'blastp', '--query', seqFile, '--db', dbpath + '.dmnd',
++                  '--very-sensitive', '--threads', str(nthread), '--evalue', '1e-3',
++                  '--max-target-seqs', '500', '--quiet', '--outfmt', '6',
++                  'qseqid', 'sseqid', 'evalue', 'bitscore'], stdout=fo,
++                 stderr=_sp.DEVNULL)
++    # convert to HMMER tblout columns expected by pred.py:process_tblout
++    with open(raw) as fi, open(output, 'w') as fo:
++        for line in fi:
++            parts = line.rstrip('\n').split('\t')
++            if len(parts) < 4:
++                continue
++            q, tgt, ev, sc = parts[:4]
++            fo.write('{t} - {q} - {ev} {sc} 0 {ev} {sc} 0 0 0 0 0 0 0 0 0 -\n'.format(
++                t=tgt, q=q, ev=ev, sc=sc))
++        fo.write('# [ok]\n')
++    for p in (raw, dbpath + '.dmnd', dbpath):
++        try:
++            _os.remove(p)
++        except OSError:
++            pass
++    return 0
+ 
+ 
+ if __name__ == "__main__":

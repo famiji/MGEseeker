@@ -1,0 +1,22 @@
+{
+  "file": "rf500_seed42.joblib",
+  "location": "mge_data/models/phispy_rf500_seed42.joblib",
+  "sha256": "f1f8265746aa7d75f3c3e226383fd6f61942f15351880b9c3e5c6bfadf5a3749",
+  "size_bytes": 464796153,
+  "seed": 42,
+  "n_estimators": 500,
+  "features": [
+    "orf_length_med",
+    "shannon_slope",
+    "at_skew",
+    "gc_skew",
+    "max_direction"
+  ],
+  "training_set": "PhiSpyModules/data/trainSet_genericAll.txt",
+  "training_set_sha256": "fdff0c83b17ea7075f9174c0cd760f99b734edee3d831da1be47d6ef9af02c70",
+  "training_rows": 185094,
+  "sklearn_version": "1.10.0",
+  "phispy_version": "5.0.10",
+  "created": "2026-12-14",
+  "command": "python3 scripts/phispy_cached.py --threads 2 --output_dir <out> genome.gbk (first run trains seed=42 model and saves to PHISPY_RF_MODEL)"
+}

@@ -1,0 +1,29 @@
+--- a/lib/python3.12/site-packages/integron_finder/prot_db.py
++++ b/lib/python3.12/site-packages/integron_finder/prot_db.py
+@@ -764,7 +764,25 @@
+     def _make_protfile(self, path=None):
+         if path is None:
+             raise IntegronError("If use CustomDB prot_file must be specified")
+-        return path
++        # Custom patch: path is a genome-wide protein FASTA (prodigal anno.faa).
++        # IntegronFinder expects one protein file per replicon (contig), so
++        # restrict to proteins of this replicon (id prefix "<contig>_") and
++        # write a per-replicon temp fasta. Parsed records are cached per path.
++        import os as _os
++        from Bio import SeqIO as _SeqIO
++        cached = getattr(CustomDB, '_shared_proteins', None)
++        if cached is None or cached[0] != path:
++            cached = (path, {r.id: r for r in _SeqIO.parse(path, 'fasta')})
++            CustomDB._shared_proteins = cached
++        recs = cached[1]
++        prefix = self.replicon.id + '_'
++        tmp_dir = self.cfg.tmp_dir(self.replicon.id)
++        _os.makedirs(tmp_dir, exist_ok=True)
++        out = _os.path.join(tmp_dir, self.replicon.id + '.prt')
++        if not _os.path.exists(out):
++            with open(out, 'w') as fh:
++                _SeqIO.write([r for r in recs.values() if r.id.startswith(prefix)], fh, 'fasta')
++        return out
+ 
+ 
+     def __getitem__(self, prot_seq_id):

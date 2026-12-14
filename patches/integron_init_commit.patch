@@ -1,0 +1,11 @@
+--- a/lib/python3.12/site-packages/integron_finder/__init__.py
++++ b/lib/python3.12/site-packages/integron_finder/__init__.py
+@@ -49,7 +49,7 @@
+     return short_hash
+ 
+ 
+-__commit__ = f'{get_git_revision_short_hash()}'
++__commit__ = ""
+ 
+ 
+ class IntegronError(Exception):

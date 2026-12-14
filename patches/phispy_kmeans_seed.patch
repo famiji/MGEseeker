@@ -1,0 +1,11 @@
+--- a/lib/python3.12/site-packages/PhiSpyModules/classification.py
++++ b/lib/python3.12/site-packages/PhiSpyModules/classification.py
+@@ -224,7 +224,7 @@
+         j = j+1
+ 
+     y2 = np.array(y).reshape(-1, 1)
+-    km = KMeans(n_clusters=2)
++    km = KMeans(n_clusters=2, random_state=42)
+     km.fit(y2)
+     centers = km.cluster_centers_
+     threshold = max(centers[0][0], centers[1][0])

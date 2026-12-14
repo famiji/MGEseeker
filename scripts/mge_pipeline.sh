@@ -1,0 +1,76 @@
+#!/bin/bash
+# Single-genome MGE pipeline: prodigal/aragorn -> pVOG DIAMOND annotation ->
+# GenBank -> pulse (plasmid) -> ICEfinder-opt -> PhiSpy (cached RF model) ->
+# abricate+ISfinder -> IntegronFinder. Per-step exit code and wall time are
+# recorded in timings.tsv; final counts in STATUS.json.
+set -u
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+source "$SCRIPT_DIR/config.sh"
+GENOME=${1:?usage: mge_pipeline.sh <genome.fna.gz> <workdir>}
+W=${2:?需要工作目录}
+STATUS=$W/STATUS.json
+TIME=$W/timings.tsv
+rm -rf "$W"; mkdir -p "$W"; cd "$W"
+: > "$TIME"
+echo '{"done":false,"stage":"start"}' > "$STATUS"
+
+step() {  # step <名称> <超时秒> <命令...>
+  local name=$1 to=$2; shift 2
+  local s=$(date +%s.%N)
+  timeout "$to" "$@" > "$name.log" 2>&1
+  local code=$?
+  local e=$(date +%s.%N)
+  local sec
+  sec=$(awk -v a="$s" -v b="$e" 'BEGIN{printf "%.1f", b-a}')
+  printf '%s\t%.1f\t%d\n' "$name" "$sec" "$code" >> "$TIME"
+  return $code
+}
+
+gzip -dc "$GENOME" > genome.fna || { echo '{"done":true,"error":"unzip"}' > "$STATUS"; exit 1; }
+echo '{"done":false,"stage":"annotate"}' > "$STATUS"
+
+step prodigal 300 prodigal -i genome.fna -p single -g 11 -f gff -o anno.gff -a anno.faa -d anno.ffn -q
+step aragorn  300 aragorn -o anno.tbl genome.fna
+step pvog     120 bash -c "diamond blastp --query anno.faa --db \"$PVOG_DB\" --evalue 1e-5 --threads 1 --max-target-seqs 1 --quiet --outfmt 6 qseqid sseqid evalue bitscore > pvog_hits.tsv && python3 \"$SCRIPT_DIR/pvog_annot.py\" anno.faa pvog_hits.tsv pvog_products.tsv"
+step gbk      300 python3 "$SCRIPT_DIR/fna2gbk.py" --fna genome.fna --gff anno.gff --trna anno.tbl --out genome.gbk --products pvog_products.tsv
+
+echo '{"done":false,"stage":"pulse"}' > "$STATUS"
+step pulse 900 bash -c "\"$PULSE_BIN\" -datadir \"$PULSE_DB\" -threads 1 genome.fna > pulse.tsv 2> pulse.err"
+
+echo '{"done":false,"stage":"icefinder"}' > "$STATUS"
+step ice 600 python3 -m icefinder_opt.cli assembly -i genome.fna -o ice_out -t 1
+
+echo '{"done":false,"stage":"phispy"}' > "$STATUS"
+step phispy 900 python3 "$SCRIPT_DIR/phispy_cached.py" --threads 2 --output_dir phispy_out genome.gbk
+
+echo '{"done":false,"stage":"isfinder"}' > "$STATUS"
+step isfinder 300 bash -c "abricate --db isfinder --minid 80 --mincov 80 --quiet genome.fna > isfinder.tsv 2> isfinder.err"
+
+echo '{"done":false,"stage":"integron"}' > "$STATUS"
+step integron 900 integron_finder --local-max --cpu 1 --outdir inf_out --prot-file anno.faa --annot-parser $SCRIPT_DIR/integron_annot_parser.py genome.fna
+
+# 统计（区分"失败"与"0 检出"）
+count() { [ -f "$1" ] && tail -n +2 "$1" 2>/dev/null | wc -l || echo 0; }
+ICE_N=$( [ -f ice_out/ICE_details.tsv ] && tail -n +2 ice_out/ICE_details.tsv | wc -l || echo 0 )
+ICE_OK=$(awk -F'\t' '$1=="ice"{print ($3==0?"1":"0")}' "$TIME")
+PH_N=$( [ -f phispy_out/prophage_coordinates.tsv ] && wc -l < phispy_out/prophage_coordinates.tsv || echo 0 )
+PH_OK=$(awk -F'\t' '$1=="phispy"{print ($3==0?"1":"0")}' "$TIME")
+IS_N=$( [ -f isfinder.tsv ] && tail -n +2 isfinder.tsv | wc -l || echo 0)
+IS_OK=$(awk -F'\t' '$1=="isfinder"{print ($3==0?"1":"0")}' "$TIME")
+IN_N=$(grep -hv "^#" inf_out/*/*.integrons 2>/dev/null | wc -l)
+IN_OK=$(awk -F'\t' '$1=="integron"{print ($3==0?"1":"0")}' "$TIME")
+
+PL_N=$( [ -f pulse.tsv ] && tail -n +2 pulse.tsv | wc -l || echo 0 )
+PL_OK=$(awk -F'\t' '$1=="pulse"{print ($3==0?"1":"0")}' "$TIME")
+
+python3 - "$STATUS" "$ICE_N" "$ICE_OK" "$PH_N" "$PH_OK" "$IS_N" "$IS_OK" "$IN_N" "$IN_OK" "$PL_N" "$PL_OK" <<'PY'
+import json, sys
+st, ice, iceok, ph, phok, is_, isok, ig, igok, pl, plok = sys.argv[1:]
+def val(n, ok):
+    return int(n) if ok == "1" else "FAILED"
+json.dump({"done": True,
+           "ICE": val(ice, iceok), "phage": val(ph, phok),
+           "IS": val(is_, isok), "integron": val(ig, igok),
+           "plasmid": val(pl, plok)},
+          open(st, "w"))
+PY

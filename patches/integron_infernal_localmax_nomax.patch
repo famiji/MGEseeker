@@ -1,0 +1,11 @@
+--- a/lib/python3.12/site-packages/integron_finder/infernal.py
++++ b/lib/python3.12/site-packages/integron_finder/infernal.py
+@@ -204,7 +204,7 @@
+                                                                                                   win_end=window_end))
+ 
+     cmsearch_cmd = \
+-        '{bin} -Z {size} {strand} --max --cpu {cpu} -A {out} --tblout {tblout} -E 10 ' \
++        '{bin} -Z {size} {strand} --cpu {cpu} -A {out} --tblout {tblout} -E 10 ' \
+         '--incE {incE} {mod_attc_path} {infile}'.format(bin=cmsearch_bin.replace(' ', '\\ '),
+                                                         size=replicon_size / 1000000.,  # search space size in *Mb*
+                                                         strand={"both": "",
