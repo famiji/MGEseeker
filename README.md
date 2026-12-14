@@ -11,12 +11,8 @@ Single-genome pipeline for detecting mobile genetic elements in draft bacterial 
 6. **IntegronFinder** — integrons, reusing the pipeline's prodigal proteins
 7. **Tn3+TA_finder** — Tn3-family transposons with toxin-antitoxin modules, patched
    to a single combined-DB DIAMOND blastx (`--very-sensitive`) pass
-8. **TnComp_finder** — composite transposons from IS pairs, patched to dc-megablast
-9. **composite transposon heuristic** — `composite_transposon.py`: same-family,
-   same-strand IS pairs 2–30 kb apart, cargo annotated. Reuses `isfinder.tsv` and a
-   pre-computed AMRFinderPlus result at `$MGE_AMR_DIR/<genome>.tsv` (default
-   `../amrfinder_results/`); AMRFinderPlus is **not** run by this pipeline and the
-   step reports `NA` when the result file is absent.
+8. **composite transposon heuristic** — `composite_transposon.py`: pairs same-family,
+   same-strand ISfinder hits 2–30 kb apart (no external database or AMR input)
 
 ## Layout
 
@@ -45,11 +41,9 @@ flashMGEpipeline/                   git repo (this directory)
 │   ├── integron_annot_parser.py    prodigal header parser for --annot-parser
 │   ├── build_pvog_db.sh            build pVOG consensus DIAMOND db
 │   ├── build_isfinder_db.sh        build abricate ISfinder db
-│   └── composite_transposon.py     composite transposon heuristic (IS pairs + AMR cargo)
+│   └── composite_transposon.py     IS-pair composite transposon heuristic (ISfinder only)
 ├── icefinder-opt/                  vendored fork (upstream + local changes)
-├── tnfinders/                      vendored Tn finders (upstream + local patches)
-│   ├── tn3-ta-finder/              Tn3+TA_finder.py (DIAMOND blastx) + db/*.faa
-│   └── tncomp-finder/              TnComp_finder.py (dc-megablast) + db/transposons.fna
+├── tnfinders/tn3-ta-finder/        Tn3+TA_finder.py (DIAMOND blastx) + db/*.faa
 ├── models/                         model metadata (json); the .joblib lives in mge_data
 └── db/MANIFEST.tsv                 DB / model assets: sizes, sha256, sources
 ```
@@ -118,4 +112,4 @@ directory (`$MGE_DATA`, default `../mge_data` next to the repo) and in the `amr`
 
 `db/MANIFEST.tsv` lists the sizes, sha256 and sources of the files used to build this
 pipeline. Override any location with `MGE_DATA`, `MGE_MAMBA`, `MGE_BASE`, `PULSE_BIN`,
-`PULSE_DB`, `PHISPY_RF_MODEL` or `MGE_AMR_DIR`.
+`PULSE_DB` or `PHISPY_RF_MODEL`.

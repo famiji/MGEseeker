@@ -52,17 +52,9 @@ step integron 900 integron_finder --local-max --cpu 1 --outdir inf_out --prot-fi
 echo '{"done":false,"stage":"tn3"}' > "$STATUS"
 step tn3 600 python3 "$TN3_TA_FINDER" -f genome.fna -o tn3_out -t 1
 
-echo '{"done":false,"stage":"tncomp"}' > "$STATUS"
-step tncomp 600 python3 "$TNCOMP_FINDER" -f genome.fna -o tncomp_out -p 1
 
-# Tn-associated modules: reuse isfinder.tsv + a pre-computed AMRFinderPlus result
-# ($MGE_AMR_DIR/<genome>.tsv; the pipeline does not run AMRFinderPlus itself).
-AMR_DIR=${MGE_AMR_DIR:-$BASE/amrfinder_results}
-AMR_TSV="$AMR_DIR/$(basename "$GENOME" .fna.gz).tsv"
-if [ -f "$AMR_TSV" ]; then
-  echo '{"done":false,"stage":"comptn"}' > "$STATUS"
-  step comptn 300 python3 "$SCRIPT_DIR/composite_transposon.py" --isfinder isfinder.tsv --amrfinder "$AMR_TSV" -o comp_tn.tsv
-fi
+echo '{"done":false,"stage":"comptn"}' > "$STATUS"
+step comptn 300 python3 "$SCRIPT_DIR/composite_transposon.py" --isfinder isfinder.tsv --genome "$(basename "$GENOME" .fna.gz)" -o comp_tn.tsv
 
 # 统计（区分"失败"与"0 检出"）
 count() { [ -f "$1" ] && tail -n +2 "$1" 2>/dev/null | wc -l || echo 0; }
@@ -80,20 +72,12 @@ PL_OK=$(awk -F'\t' '$1=="pulse"{print ($3==0?"1":"0")}' "$TIME")
 
 TN3_N=$( [ -f tn3_out/genome.txt ] && awk '/^\*Candidate/{n++} END{print n+0}' tn3_out/genome.txt || echo 0 )
 TN3_OK=$(awk -F'\t' '$1=="tn3"{print ($3==0?"1":"0")}' "$TIME")
-TNC_N=$( [ -f tncomp_out/genome_composite.txt ] && awk '/^\*Candidate/{n++} END{print n+0}' tncomp_out/genome_composite.txt || echo 0 )
-TNC_OK=$(awk -F'\t' '$1=="tncomp"{print ($3==0?"1":"0")}' "$TIME")
+COMP_N=$( [ -f comp_tn.tsv ] && tail -n +2 comp_tn.tsv | wc -l || echo 0 )
+COMP_OK=$(awk -F'\t' '$1=="comptn"{print ($3==0?"1":"0")}' "$TIME")
 
-if [ -f "$AMR_TSV" ]; then
-  COMP_N=$( [ -f comp_tn.tsv ] && tail -n +2 comp_tn.tsv | wc -l || echo 0 )
-  COMP_ARG_N=$( [ -f comp_tn.tsv ] && awk -F'\t' 'NR>1 && $13>0' comp_tn.tsv | wc -l || echo 0 )
-  COMP_OK=$(awk -F'\t' '$1=="comptn"{print ($3==0?"1":"0")}' "$TIME")
-else
-  COMP_N="" COMP_ARG_N="" COMP_OK=""
-fi
-
-python3 - "$STATUS" "$ICE_N" "$ICE_OK" "$PH_N" "$PH_OK" "$IS_N" "$IS_OK" "$IN_N" "$IN_OK" "$PL_N" "$PL_OK" "$TN3_N" "$TN3_OK" "$TNC_N" "$TNC_OK" "$COMP_N" "$COMP_ARG_N" "$COMP_OK" <<'PY'
+python3 - "$STATUS" "$ICE_N" "$ICE_OK" "$PH_N" "$PH_OK" "$IS_N" "$IS_OK" "$IN_N" "$IN_OK" "$PL_N" "$PL_OK" "$TN3_N" "$TN3_OK" "$COMP_N" "$COMP_OK" <<'PY'
 import json, sys
-st, ice, iceok, ph, phok, is_, isok, ig, igok, pl, plok, t3, t3ok, tc, tcok, cn, ca, cnok = sys.argv[1:]
+st, ice, iceok, ph, phok, is_, isok, ig, igok, pl, plok, t3, t3ok, cn, cnok = sys.argv[1:]
 def val(n, ok):
     if not n:
         return "NA"
@@ -102,8 +86,6 @@ json.dump({"done": True,
            "ICE": val(ice, iceok), "phage": val(ph, phok),
            "IS": val(is_, isok), "integron": val(ig, igok),
            "plasmid": val(pl, plok),
-           "tn3": val(t3, t3ok), "tncomp": val(tc, tcok),
-           "comp_tn": val(cn, cnok),
-           "comp_tn_arg": val(ca, cnok) if ca else "NA"},
+           "tn3": val(t3, t3ok), "comp_tn": val(cn, cnok)},
           open(st, "w"))
 PY
