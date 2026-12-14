@@ -51,10 +51,7 @@ flashMGEpipeline/                   git repo (this directory)
 │   ├── tn3-ta-finder/              Tn3+TA_finder.py (DIAMOND blastx) + db/*.faa
 │   └── tncomp-finder/              TnComp_finder.py (dc-megablast) + db/transposons.fna
 ├── models/                         model metadata (json); the .joblib lives in mge_data
-├── db/MANIFEST.tsv                 DB / model assets: sizes, sha256, sources
-└── tests/
-    ├── golden/summary.tsv          golden summary for a small test set
-    └── check_golden.sh             compare a new summary.tsv against the golden
+└── db/MANIFEST.tsv                 DB / model assets: sizes, sha256, sources
 ```
 
 Data (not in git) lives in a sibling directory of the repo:
@@ -81,9 +78,6 @@ scripts/mge_pipeline.sh <genome.fna.gz> <workdir>
 # batch
 find genomes/ -name '*.fna.gz' > list.txt
 scripts/mge_batch.sh list.txt out/batch 32
-
-# regression check
-tests/check_golden.sh out/batch/summary.tsv
 ```
 
 Outputs per genome in `<workdir>`: `STATUS.json` (ICE/phage/IS/integron/plasmid counts),
@@ -125,9 +119,3 @@ directory (`$MGE_DATA`, default `../mge_data` next to the repo) and in the `amr`
 `db/MANIFEST.tsv` lists the sizes, sha256 and sources of the files used to build this
 pipeline. Override any location with `MGE_DATA`, `MGE_MAMBA`, `MGE_BASE`, `PULSE_BIN`,
 `PULSE_DB`, `PHISPY_RF_MODEL` or `MGE_AMR_DIR`.
-
-## Golden test
-
-`tests/golden/summary.tsv` holds expected per-genome counts for a small test set. After
-any change, run the same genomes via `scripts/mge_batch.sh` and compare with
-`tests/check_golden.sh`.
