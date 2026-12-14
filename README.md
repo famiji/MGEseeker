@@ -12,12 +12,11 @@ Single-genome pipeline for detecting mobile genetic elements in draft bacterial 
 7. **Tn3+TA_finder** — Tn3-family transposons with toxin-antitoxin modules, patched
    to a single combined-DB DIAMOND blastx (`--very-sensitive`) pass
 8. **TnComp_finder** — composite transposons from IS pairs, patched to dc-megablast
-9. **IS-associated AMR / composite transposons** — `is_associated_arg.py` (AMR genes
-   within 1 kb of an IS) and `composite_transposon.py` (same-family, same-strand IS
-   pairs 2–30 kb apart, cargo annotated). Both reuse `isfinder.tsv` and a pre-computed
-   AMRFinderPlus result at `$MGE_AMR_DIR/<genome>.tsv` (default
+9. **composite transposon heuristic** — `composite_transposon.py`: same-family,
+   same-strand IS pairs 2–30 kb apart, cargo annotated. Reuses `isfinder.tsv` and a
+   pre-computed AMRFinderPlus result at `$MGE_AMR_DIR/<genome>.tsv` (default
    `../amrfinder_results/`); AMRFinderPlus is **not** run by this pipeline and the
-   two steps report `NA` when the result file is absent.
+   step reports `NA` when the result file is absent.
 
 ## Layout
 
@@ -46,7 +45,6 @@ flashMGEpipeline/                   git repo (this directory)
 │   ├── integron_annot_parser.py    prodigal header parser for --annot-parser
 │   ├── build_pvog_db.sh            build pVOG consensus DIAMOND db
 │   ├── build_isfinder_db.sh        build abricate ISfinder db
-│   ├── is_associated_arg.py        IS–AMR proximity report (ISfinder + AMRFinderPlus)
 │   └── composite_transposon.py     composite transposon heuristic (IS pairs + AMR cargo)
 ├── icefinder-opt/                  vendored fork (upstream + local changes)
 ├── tnfinders/                      vendored Tn finders (upstream + local patches)

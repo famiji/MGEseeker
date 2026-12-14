@@ -60,8 +60,6 @@ step tncomp 600 python3 "$TNCOMP_FINDER" -f genome.fna -o tncomp_out -p 1
 AMR_DIR=${MGE_AMR_DIR:-$BASE/amrfinder_results}
 AMR_TSV="$AMR_DIR/$(basename "$GENOME" .fna.gz).tsv"
 if [ -f "$AMR_TSV" ]; then
-  echo '{"done":false,"stage":"isarg"}' > "$STATUS"
-  step isarg 300 python3 "$SCRIPT_DIR/is_associated_arg.py" --isfinder isfinder.tsv --amrfinder "$AMR_TSV" --distance 1000 -o isarg.tsv
   echo '{"done":false,"stage":"comptn"}' > "$STATUS"
   step comptn 300 python3 "$SCRIPT_DIR/composite_transposon.py" --isfinder isfinder.tsv --amrfinder "$AMR_TSV" -o comp_tn.tsv
 fi
@@ -86,18 +84,16 @@ TNC_N=$( [ -f tncomp_out/genome_composite.txt ] && awk '/^\*Candidate/{n++} END{
 TNC_OK=$(awk -F'\t' '$1=="tncomp"{print ($3==0?"1":"0")}' "$TIME")
 
 if [ -f "$AMR_TSV" ]; then
-  ISARG_N=$( [ -f isarg.tsv ] && tail -n +2 isarg.tsv | wc -l || echo 0 )
-  ISARG_OK=$(awk -F'\t' '$1=="isarg"{print ($3==0?"1":"0")}' "$TIME")
   COMP_N=$( [ -f comp_tn.tsv ] && tail -n +2 comp_tn.tsv | wc -l || echo 0 )
   COMP_ARG_N=$( [ -f comp_tn.tsv ] && awk -F'\t' 'NR>1 && $13>0' comp_tn.tsv | wc -l || echo 0 )
   COMP_OK=$(awk -F'\t' '$1=="comptn"{print ($3==0?"1":"0")}' "$TIME")
 else
-  ISARG_N="" ISARG_OK="" COMP_N="" COMP_ARG_N="" COMP_OK=""
+  COMP_N="" COMP_ARG_N="" COMP_OK=""
 fi
 
-python3 - "$STATUS" "$ICE_N" "$ICE_OK" "$PH_N" "$PH_OK" "$IS_N" "$IS_OK" "$IN_N" "$IN_OK" "$PL_N" "$PL_OK" "$TN3_N" "$TN3_OK" "$TNC_N" "$TNC_OK" "$ISARG_N" "$ISARG_OK" "$COMP_N" "$COMP_ARG_N" "$COMP_OK" <<'PY'
+python3 - "$STATUS" "$ICE_N" "$ICE_OK" "$PH_N" "$PH_OK" "$IS_N" "$IS_OK" "$IN_N" "$IN_OK" "$PL_N" "$PL_OK" "$TN3_N" "$TN3_OK" "$TNC_N" "$TNC_OK" "$COMP_N" "$COMP_ARG_N" "$COMP_OK" <<'PY'
 import json, sys
-st, ice, iceok, ph, phok, is_, isok, ig, igok, pl, plok, t3, t3ok, tc, tcok, ia, iaok, cn, ca, cnok = sys.argv[1:]
+st, ice, iceok, ph, phok, is_, isok, ig, igok, pl, plok, t3, t3ok, tc, tcok, cn, ca, cnok = sys.argv[1:]
 def val(n, ok):
     if not n:
         return "NA"
@@ -107,7 +103,7 @@ json.dump({"done": True,
            "IS": val(is_, isok), "integron": val(ig, igok),
            "plasmid": val(pl, plok),
            "tn3": val(t3, t3ok), "tncomp": val(tc, tcok),
-           "is_arg": val(ia, iaok), "comp_tn": val(cn, cnok),
+           "comp_tn": val(cn, cnok),
            "comp_tn_arg": val(ca, cnok) if ca else "NA"},
           open(st, "w"))
 PY
