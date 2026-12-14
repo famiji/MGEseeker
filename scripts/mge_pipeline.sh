@@ -89,3 +89,7 @@ json.dump({"done": True,
            "Tn3": val(t3, t3ok), "comp_Tn": val(cn, cnok)},
           open(st, "w"))
 PY
+
+# 清理大体积中间文件；保留分类/坐标结果（isfinder.tsv, comp_tn.tsv, ice_out/ICE_*.tsv,
+# phispy_out/prophage_coordinates.tsv, inf_out/.../*.integrons|summary, pulse.tsv, tn3_out/genome.txt）
+rm -rf genome.fna anno.gff anno.faa anno.ffn anno.tbl genome.gbk phispy_out/genome.gbk tn3_out/tblastn tn3_out/tmp
