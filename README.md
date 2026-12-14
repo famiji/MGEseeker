@@ -34,7 +34,9 @@ flashMGEpipeline/                   git repo (this directory)
 │   ├── fna2gbk.py                  FASTA + prodigal GFF + aragorn tRNA -> GenBank
 │   ├── pvog_annot.py               DIAMOND pVOG hits -> prodigal gene products
 │   ├── phispy_cached.py            PhiSpy wrapper using the saved RF model
-│   └── integron_annot_parser.py    prodigal header parser for --annot-parser
+│   ├── integron_annot_parser.py    prodigal header parser for --annot-parser
+│   ├── build_pvog_db.sh            build pVOG consensus DIAMOND db
+│   └── build_isfinder_db.sh        build abricate ISfinder db
 ├── icefinder-opt/                  vendored fork (upstream + local changes)
 ├── models/                         model metadata (json); the .joblib lives in mge_data
 ├── db/MANIFEST.tsv                 DB / model assets: sizes, sha256, sources
@@ -93,14 +95,24 @@ The pipeline sets `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 NUMEXPR_NUM_THREADS=1` to avoid BLAS thread pools spinning up inside short-lived
 subprocesses.
 
-## DB / model provenance
+## Databases and models — where they live
 
-See `db/MANIFEST.tsv` (sha256, source, notes):
-- **pvog_consensus** — pVOG HMM database → `hmmemit -c` → `diamond makedb`
-- **phispy_rf** — trained from PhiSpy's `trainSet_genericAll.txt` (seed 42); metadata
-  in `models/phispy_rf500_seed42.json`
-- **isfinder_abricate** — ISfinder sequences filtered to `mge_type == IS`
-- **pulse_db** — PLSDB BLAST db + mash sketches (`sequences.msh` is a `-s 100` sketch)
+Databases are **not** committed to this repository (binary blobs: PLSDB is ~10 GB, the
+PhiSpy model 444 MB, the pVOG HMM download ~768 MB). They are expected in a data
+directory (`$MGE_DATA`, default `../mge_data` next to the repo) and in the `amr` env:
+
+| asset | expected path | where to get it / how to build it |
+|---|---|---|
+| PLSDB + sketches (pulse) | `$MGE_DATA/pulse_db/plsdb/` | PLSDB release via `pulse --getdb` (or manually: `sequences.fasta.bz2` → `sequences.fasta`; `makeblastdb -in sequences.fasta -dbtype nucl -parse_seqids -out sequences`; `mash sketch -i -k 21 -s 100 sequences.fasta -o sequences.msh`; `nuccore.csv`, `taxonomy.csv`, `biosample.csv`) |
+| pVOG consensus DIAMOND db | `$MGE_DATA/pvog/pvog_consensus.{faa,dmnd}` | `scripts/build_pvog_db.sh` (downloads Phigaro's `allpvoghmms`, `hmmemit -c`, `diamond makedb`) |
+| PhiSpy RF model | `$MGE_DATA/models/phispy_rf500_seed42.joblib` | trained automatically by `scripts/phispy_cached.py` on first run (500 trees, seed 42) from PhiSpy's bundled `trainSet_genericAll.txt`; metadata in `models/phispy_rf500_seed42.json` |
+| ISfinder database (abricate) | `$M/envs/amr/db/isfinder/sequences` | `scripts/build_isfinder_db.sh` (github.com/famiji/ISfinder-database, `mge_type == IS` entries) |
+| pulse binary | `$PULSE_BIN` (default `$BASE/pulse/pulse`) | build from the pulse repository |
+| PhiSpy training set | inside the `mge` env (`PhiSpyModules/data/`) | shipped with PhiSpy |
+
+`db/MANIFEST.tsv` lists the sizes, sha256 and sources of the files used to build this
+pipeline. Override any location with `MGE_DATA`, `MGE_MAMBA`, `MGE_BASE`, `PULSE_BIN`,
+`PULSE_DB` or `PHISPY_RF_MODEL`.
 
 ## Golden test
 
