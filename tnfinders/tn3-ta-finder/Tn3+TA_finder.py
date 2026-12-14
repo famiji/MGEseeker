@@ -107,7 +107,7 @@ def _combined_diamond_db():
 def _diamond_blastx(fasta, dmnd):
     """Return rows converted to the tblastn layout: protein, start, end, pident, length, qlen, ppos."""
     out = subprocess.check_output(
-        ['diamond', 'blastx', '--query', fasta, '--db', dmnd,
+        ['diamond', 'blastx', '--query', fasta, '--db', dmnd, '--threads', '1',
          '--evalue', '1e-5', '--very-sensitive', '--max-target-seqs', '500',
          '--outfmt', '6', 'qseqid', 'sseqid', 'pident', 'length',
          'qlen', 'slen', 'qstart', 'qend', 'ppos', '--quiet'],
