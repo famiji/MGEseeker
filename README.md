@@ -9,6 +9,15 @@ Single-genome pipeline for detecting mobile genetic elements in draft bacterial 
 4. **PhiSpy** — prophages via a locally saved 500-tree RandomForest model
 5. **abricate + ISfinder** — insertion sequences, megablast, minid 80 / mincov 80
 6. **IntegronFinder** — integrons, reusing the pipeline's prodigal proteins
+7. **Tn3+TA_finder** — Tn3-family transposons with toxin-antitoxin modules, patched
+   to a single combined-DB DIAMOND blastx (`--very-sensitive`) pass
+8. **TnComp_finder** — composite transposons from IS pairs, patched to dc-megablast
+9. **IS-associated AMR / composite transposons** — `is_associated_arg.py` (AMR genes
+   within 1 kb of an IS) and `composite_transposon.py` (same-family, same-strand IS
+   pairs 2–30 kb apart, cargo annotated). Both reuse `isfinder.tsv` and a pre-computed
+   AMRFinderPlus result at `$MGE_AMR_DIR/<genome>.tsv` (default
+   `../amrfinder_results/`); AMRFinderPlus is **not** run by this pipeline and the
+   two steps report `NA` when the result file is absent.
 
 ## Layout
 
@@ -40,6 +49,9 @@ flashMGEpipeline/                   git repo (this directory)
 │   ├── is_associated_arg.py        IS–AMR proximity report (ISfinder + AMRFinderPlus)
 │   └── composite_transposon.py     composite transposon heuristic (IS pairs + AMR cargo)
 ├── icefinder-opt/                  vendored fork (upstream + local changes)
+├── tnfinders/                      vendored Tn finders (upstream + local patches)
+│   ├── tn3-ta-finder/              Tn3+TA_finder.py (DIAMOND blastx) + db/*.faa
+│   └── tncomp-finder/              TnComp_finder.py (dc-megablast) + db/transposons.fna
 ├── models/                         model metadata (json); the .joblib lives in mge_data
 ├── db/MANIFEST.tsv                 DB / model assets: sizes, sha256, sources
 └── tests/
@@ -114,7 +126,7 @@ directory (`$MGE_DATA`, default `../mge_data` next to the repo) and in the `amr`
 
 `db/MANIFEST.tsv` lists the sizes, sha256 and sources of the files used to build this
 pipeline. Override any location with `MGE_DATA`, `MGE_MAMBA`, `MGE_BASE`, `PULSE_BIN`,
-`PULSE_DB` or `PHISPY_RF_MODEL`.
+`PULSE_DB`, `PHISPY_RF_MODEL` or `MGE_AMR_DIR`.
 
 ## Golden test
 
