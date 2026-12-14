@@ -11,6 +11,10 @@ mkdir -p "$OUT"
 rm -f "$OUT/BATCH_DONE"
 
 run_one() {
+  # resumable: skip genomes whose previous run finished cleanly
+  if [ -f "$2/STATUS.json" ] && grep -q '"done": true' "$2/STATUS.json" && ! grep -q 'FAILED' "$2/STATUS.json"; then
+    return 0
+  fi
   "$SCRIPT_DIR/mge_pipeline.sh" "$1" "$2" >/dev/null 2>&1
 }
 export -f run_one
@@ -18,21 +22,24 @@ export SCRIPT_DIR
 
 cat "$LIST" | rush -j "$J" "g={}; n=\$(basename \$g .fna.gz); run_one \"\$g\" \"$OUT/\$n\"" >/dev/null 2>&1
 
-# 汇总检出
-printf "genome\tICE\tphage\tIS\tintegron\tplasmid\tTn3\tcomp_Tn\n" > "$OUT/summary.tsv"
-for s in "$OUT"/*/STATUS.json; do
-  [ -f "$s" ] || continue
-  python3 - "$s" "$(basename "$(dirname "$s")")" >> "$OUT/summary.tsv" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-print("\t".join(str(x) for x in [sys.argv[2], d.get("ICE"), d.get("phage"), d.get("IS"), d.get("integron"), d.get("plasmid"), d.get("Tn3"), d.get("comp_Tn")]))
+# 汇总检出 + 耗时（单进程 python，避免 8 万次启动开销）
+python3 - "$OUT" <<'PY'
+import glob, json, os, sys
+out = sys.argv[1]
+with open(os.path.join(out, "summary.tsv"), "w") as fh:
+    fh.write("genome\tICE\tphage\tIS\tintegron\tplasmid\tTn3\tcomp_Tn\n")
+    for s in sorted(glob.glob(os.path.join(out, "*", "STATUS.json"))):
+        g = os.path.basename(os.path.dirname(s))
+        try:
+            d = json.load(open(s))
+        except Exception:
+            continue
+        fh.write("\t".join(str(x) for x in [g, d.get("ICE"), d.get("phage"), d.get("IS"), d.get("integron"), d.get("plasmid"), d.get("Tn3"), d.get("comp_Tn")]) + "\n")
+with open(os.path.join(out, "timings_all.tsv"), "w") as fo:
+    for t in sorted(glob.glob(os.path.join(out, "*", "timings.tsv"))):
+        g = os.path.basename(os.path.dirname(t))
+        for line in open(t):
+            if line.strip():
+                fo.write(g + "\t" + line)
 PY
-done
-
-# 汇总耗时（只统计成功的）
-: > "$OUT/timings_all.tsv"
-for t in "$OUT"/*/timings.tsv; do
-  [ -f "$t" ] || continue
-  awk -F'\t' -v g="$(basename "$(dirname "$t")")" '{print g"\t"$0}' "$t" >> "$OUT/timings_all.tsv"
-done
 touch "$OUT/BATCH_DONE"
