@@ -418,17 +418,17 @@ def MGE_reorder(MGE_results: dict[str, TypingResults], verbose: bool = False) ->
     '''
     Reorder MGE results based on their boundary positions.
     '''
-    remove_keys = []
+    remove_keys = set()
 
     for name1, MGE1 in MGE_results.items():
         for name2, MGE2 in MGE_results.items():
             if name2 == name1:
                 continue
             if MGE2.DR1 <= MGE1.DR1 <= MGE2.DR4 and MGE2.DR1 <= MGE1.DR4 <= MGE2.DR4:
-                remove_keys.append(name1)
+                remove_keys.add(name1)
 
     for k in remove_keys:
-        MGE_results.pop(k)
+        MGE_results.pop(k, None)
 
     new_MGE_results = {}
     counters = {}
