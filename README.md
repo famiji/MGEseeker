@@ -74,9 +74,16 @@ find genomes/ -name '*.fna.gz' > list.txt
 scripts/mge_batch.sh list.txt out/batch 32
 ```
 
-Outputs per genome in `<workdir>`: `STATUS.json` (ICE/phage/IS/integron/plasmid counts),
-`timings.tsv`, per-tool logs and result files (`pulse.tsv`, `isfinder.tsv`, `ice_out/`,
-`phispy_out/`, `inf_out/`), `genome.gbk`, `anno.*`.
+Outputs per genome in `<workdir>`: `STATUS.json` (ICE/phage/IS/integron/plasmid/Tn3/comp_Tn
+counts, or `FAILED` for failed steps), `timings.tsv`, per-tool logs and result files
+(`pulse.tsv`, `isfinder.tsv`, `comp_tn.tsv`, `ice_out/`, `phispy_out/`, `inf_out/`,
+`tn3_out/`). Large intermediates such as `genome.fna`, `genome.gbk` and `anno.*` are removed
+after each genome.
+
+The batch output also contains `summary.tsv` (same counts keyed by genome) and
+`timings_all.tsv`. Re-running a batch skips only clean, completed genomes; failed or
+incomplete genomes are retried. Genome basenames after removing `.fna.gz` must be unique.
+`BATCH_DONE` is written only after both `rush` and summary aggregation succeed.
 
 ## Environment / patches
 
