@@ -60,21 +60,30 @@ rush -j "$J" "g=\"{}\"; n=\$(basename \"\$g\" .fna.gz); run_one \"\$g\" \"$OUT/\
 python3 - "$OUT" <<'PY'
 import glob, json, os, sys
 out = sys.argv[1]
-with open(os.path.join(out, "summary.tsv"), "w") as fh:
+summary = os.path.join(out, "summary.tsv")
+summary_tmp = f"{summary}.tmp.{os.getpid()}"
+with open(summary_tmp, "w") as fh:
     fh.write("genome\tICE\tphage\tIS\tintegron\tplasmid\tTn3\tcomp_Tn\n")
     for s in sorted(glob.glob(os.path.join(out, "*", "STATUS.json"))):
         g = os.path.basename(os.path.dirname(s))
         try:
-            d = json.load(open(s))
+            with open(s) as sf:
+                d = json.load(sf)
         except Exception:
             continue
         fh.write("\t".join(str(x) for x in [g, d.get("ICE"), d.get("phage"), d.get("IS"), d.get("integron"), d.get("plasmid"), d.get("Tn3"), d.get("comp_Tn")]) + "\n")
-with open(os.path.join(out, "timings_all.tsv"), "w") as fo:
+os.replace(summary_tmp, summary)
+
+timings = os.path.join(out, "timings_all.tsv")
+timings_tmp = f"{timings}.tmp.{os.getpid()}"
+with open(timings_tmp, "w") as fo:
     for t in sorted(glob.glob(os.path.join(out, "*", "timings.tsv"))):
         g = os.path.basename(os.path.dirname(t))
-        for line in open(t):
-            if line.strip():
-                fo.write(g + "\t" + line)
+        with open(t) as ti:
+            for line in ti:
+                if line.strip():
+                    fo.write(g + "\t" + line)
+os.replace(timings_tmp, timings)
 PY
 summary_status=$?
 
