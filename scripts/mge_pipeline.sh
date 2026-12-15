@@ -68,7 +68,7 @@ write_status '{"done":false,"stage":"isfinder"}'
 step isfinder 300 bash -c "abricate --db isfinder --minid 80 --mincov 80 --quiet genome.fna > isfinder.tsv 2> isfinder.err"
 
 write_status '{"done":false,"stage":"integron"}'
-step integron 900 integron_finder --local-max --cpu 1 --outdir inf_out --prot-file anno.faa --annot-parser $SCRIPT_DIR/integron_annot_parser.py genome.fna
+step integron 900 integron_finder --local-max --cpu 1 --outdir inf_out --prot-file anno.faa --annot-parser "$SCRIPT_DIR/integron_annot_parser.py" genome.fna
 
 write_status '{"done":false,"stage":"tn3"}'
 step tn3 600 python3 "$TN3_TA_FINDER" -f genome.fna -o tn3_out -t 1
