@@ -7,20 +7,35 @@ source "$SCRIPT_DIR/config.sh"
 LIST=${1:?usage: mge_batch.sh <list.txt> <outdir> [jobs]}
 OUT=${2:?outdir required}
 J=${3:-2}
-mkdir -p "$OUT"
-rm -f "$OUT/BATCH_DONE"
+if [ ! -f "$LIST" ]; then
+  echo "genome list not found: $LIST" >&2
+  exit 1
+fi
+case $J in ''|0|*[!0-9]*)
+  echo "jobs must be a positive integer: $J" >&2
+  exit 2
+  ;;
+esac
+mkdir -p "$OUT" || exit 1
+OUT=$(cd "$OUT" && pwd) || exit 1
+rm -f "$OUT/BATCH_DONE" || exit 1
 
 run_one() {
   # resumable: skip genomes whose previous run finished cleanly
-  if [ -f "$2/STATUS.json" ] && grep -q '"done": true' "$2/STATUS.json" && ! grep -q 'FAILED' "$2/STATUS.json"; then
+  if [ -f "$2/STATUS.json" ] && grep -q '"done": true' "$2/STATUS.json" &&
+     ! grep -q 'FAILED' "$2/STATUS.json" && ! grep -q '"error"' "$2/STATUS.json"; then
     return 0
   fi
-  "$SCRIPT_DIR/mge_pipeline.sh" "$1" "$2" >/dev/null 2>&1
+  if ! "$SCRIPT_DIR/mge_pipeline.sh" "$1" "$2" >/dev/null 2>&1; then
+    echo "pipeline failed: $1 (workdir: $2)" >&2
+    return 1
+  fi
 }
 export -f run_one
 export SCRIPT_DIR
 
-cat "$LIST" | rush -j "$J" "g={}; n=\$(basename \$g .fna.gz); run_one \"\$g\" \"$OUT/\$n\"" >/dev/null 2>&1
+rush_status=0
+rush -j "$J" "g=\"{}\"; n=\$(basename \"\$g\" .fna.gz); run_one \"\$g\" \"$OUT/\$n\"" < "$LIST" >/dev/null || rush_status=$?
 
 # 汇总检出 + 耗时（单进程 python，避免 8 万次启动开销）
 python3 - "$OUT" <<'PY'
@@ -42,4 +57,11 @@ with open(os.path.join(out, "timings_all.tsv"), "w") as fo:
             if line.strip():
                 fo.write(g + "\t" + line)
 PY
-touch "$OUT/BATCH_DONE"
+summary_status=$?
+
+if [ "$rush_status" -eq 0 ] && [ "$summary_status" -eq 0 ]; then
+  touch "$OUT/BATCH_DONE" || exit 1
+else
+  echo "batch failed; BATCH_DONE was not written" >&2
+  exit 1
+fi
