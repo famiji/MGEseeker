@@ -16,6 +16,25 @@ case $J in ''|0|*[!0-9]*)
   exit 2
   ;;
 esac
+
+# Basenames define workdirs; collisions would make concurrent jobs delete or
+# overwrite each other's results.
+awk -F/ '
+  $0 == "" { next }
+  {
+    name = $NF
+    sub(/\.fna\.gz$/, "", name)
+    if (name == "" || name == "." || name == "..") {
+      printf "invalid genome name on list line %d\n", NR > "/dev/stderr"
+      bad = 1
+    } else if (seen[name]++) {
+      printf "duplicate genome name: %s\n", name > "/dev/stderr"
+      bad = 1
+    }
+  }
+  END { exit bad }
+' "$LIST" || exit 1
+
 mkdir -p "$OUT" || exit 1
 OUT=$(cd "$OUT" && pwd) || exit 1
 rm -f "$OUT/BATCH_DONE" || exit 1
