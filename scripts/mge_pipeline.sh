@@ -7,11 +7,27 @@ set -u
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/config.sh"
 GENOME=${1:?usage: mge_pipeline.sh <genome.fna.gz> <workdir>}
-W=${2:?需要工作目录}
+W=${2:?workdir required}
+
+# The input is opened after cd "$W"; make both paths absolute before changing
+# directory so relative paths are resolved against the caller's cwd.
+if [ ! -f "$GENOME" ]; then
+  echo "genome not found: $GENOME" >&2
+  exit 1
+fi
+case $GENOME in /*) ;; *) GENOME=$PWD/$GENOME ;; esac
+case $W in /*) ;; *) W=$PWD/$W ;; esac
+if [ "$W" = / ]; then
+  echo "workdir must not be /" >&2
+  exit 1
+fi
+
 STATUS=$W/STATUS.json
 TIME=$W/timings.tsv
-rm -rf "$W"; mkdir -p "$W"; cd "$W"
-: > "$TIME"
+rm -rf -- "$W" || exit 1
+mkdir -p -- "$W" || exit 1
+cd "$W" || exit 1
+: > "$TIME" || exit 1
 echo '{"done":false,"stage":"start"}' > "$STATUS"
 
 step() {  # step <名称> <超时秒> <命令...>
