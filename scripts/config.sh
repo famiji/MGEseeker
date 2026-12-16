@@ -17,3 +17,5 @@ PVOG_DB=$MGE_DATA/pvog/pvog_consensus.dmnd
 TN3_TA_FINDER=${TN3_TA_FINDER:-$MGE_ROOT/tnfinders/tn3-ta-finder/Tn3+TA_finder.py}
 PULSE_BIN=${PULSE_BIN:-$BASE/pulse/pulse}
 PULSE_DB=${PULSE_DB:-$MGE_DATA/pulse_db}
+PLSDB_META_DIR=${PLSDB_META_DIR:-$MGE_DATA/plsdb2025_meta}
+PLSDB_TYPING_DB=${PLSDB_TYPING_DB:-$PLSDB_META_DIR/plsdb_typing.sqlite}

@@ -76,8 +76,8 @@ scripts/mge_batch.sh list.txt out/batch 32
 
 Outputs per genome in `<workdir>`: `STATUS.json` (ICE/phage/IS/integron/plasmid/Tn3/comp_Tn
 counts, or `FAILED` for failed steps), `timings.tsv`, per-tool logs and result files
-(`pulse.tsv`, `isfinder.tsv`, `comp_tn.tsv`, `ice_out/`, `phispy_out/`, `inf_out/`,
-`tn3_out/`). Large intermediates such as `genome.fna`, `genome.gbk` and `anno.*` are removed
+(`pulse.tsv`, `plasmid_typing.tsv`, `isfinder.tsv`, `comp_tn.tsv`, `ice_out/`, `phispy_out/`,
+`inf_out/`, `tn3_out/`). Large intermediates such as `genome.fna`, `genome.gbk` and `anno.*` are removed
 after each genome.
 
 The batch output also contains `summary.tsv` (same counts keyed by genome) and
@@ -120,3 +120,36 @@ directory (`$MGE_DATA`, default `../mge_data` next to the repo) and in the `amr`
 `db/MANIFEST.tsv` lists the sizes, sha256 and sources of the files used to build this
 pipeline. Override any location with `MGE_DATA`, `MGE_MAMBA`, `MGE_BASE`, `PULSE_BIN`,
 `PULSE_DB` or `PHISPY_RF_MODEL`.
+
+## PLSDB plasmid classification
+
+`mge_pipeline.sh` adds a `plasmid_typing` step right after Pulse:
+
+- `plasmid_typing.tsv`: same rows/columns as `pulse.tsv`, plus PLSDB metadata classification columns:
+  `plsdb_acc`, `plsdb_rep_type`, `plsdb_rep_type_accession`, `plsdb_relaxase_type`,
+  `plsdb_mpf_type`, `plsdb_orit_type`, `plsdb_mobility`, `plsdb_pmlst_scheme`,
+  `plsdb_pmlst_st`, `plsdb_pmlst_alleles`, `plsdb_cluster_primary`,
+  `plsdb_cluster_secondary`, `plsdb_host_range_rank`, `plsdb_host_range_name`,
+  `plsdb_plasmidfinder`, `plsdb_type`, `plsdb_type_source`
+- `plsdb_type` is the PLSDB MOB-cluster `primary_cluster_id`; there is no fallback to
+  `rep_type` or `PlasmidFinder` metadata. `plsdb_plasmidfinder` is retained as annotation.
+  If no `primary_cluster_id` is available, `plsdb_type` is empty and `plsdb_type_source`
+  is `missing_mob_cluster`.
+- Metadata source: PLSDB 2025 `download_meta.tar.gz`, unpacked to
+  `$MGE_DATA/plsdb2025_meta` by default (override with `PLSDB_META_DIR`).
+- Build/refresh the compact SQLite lookup once with:
+  `python3 scripts/build_plsdb_typing_db.py --meta-dir "$MGE_DATA/plsdb2025_meta"`
+  (creates `plsdb_typing.sqlite`; override path with `PLSDB_TYPING_DB`).
+- If the SQLite file is missing the `plasmid_typing` step fails and the rest of
+  the pipeline still runs; run the builder to enable classification.
+
+
+## Integron class annotation
+
+The `integron` step runs IntegronFinder with `--promoter-attI`, and the patched
+IntegronFinder outputs an additional `integron_class` column in `*.integrons`:
+`class1`, `class2`, `class3` (or e.g. `class1+class3` when multiple class
+motifs are found), or `unknown` when no class-specific attI/promoter motif is
+detected. This is based on IntegronFinder's class-specific attI/promoter motifs
+(classes 1, 2 and 3 where known); `complete/CALIN/In0` remains the structural
+`type` column. See `patches/integron_class.patch`.

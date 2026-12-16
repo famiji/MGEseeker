@@ -1,0 +1,66 @@
+--- /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/integron.py.bak_integron_class	2026-12-14 15:20:41.698200120 +0800
++++ /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/integron.py	2026-12-16 14:46:10.493413047 +0800
+@@ -27,6 +27,7 @@
+ ####################################################################################
+ 
+ import os
++import re
+ import colorlog
+ import numpy as np
+ import pandas as pd
+@@ -392,6 +393,27 @@
+             return "CALIN"
+ 
+ 
++    def integron_class(self):
++        """
++        Return the integron class inferred from class-specific attI/promoter
++        motifs identified when --promoter-attI is enabled.
++        Returns class1/class2/class3 (or class1+class3) or unknown.
++        """
++        classes = set()
++        if hasattr(self, "attI") and self.attI is not None and not self.attI.empty and "annotation" in self.attI.columns:
++            for ann in self.attI["annotation"].astype(str):
++                m = re.match(r"^attI_([123])$", ann.strip())
++                if m:
++                    classes.add(m.group(1))
++        if not classes and hasattr(self, "promoter") and self.promoter is not None and not self.promoter.empty and "annotation" in self.promoter.columns:
++            for ann in self.promoter["annotation"].astype(str):
++                m = re.match(r"^(?:Pint|Pc)_([123])$", ann.strip())
++                if m:
++                    classes.add(m.group(1))
++        if not classes:
++            return "unknown"
++        return "+".join("class" + c for c in sorted(classes))
++
+     def add_promoter(self):
+         """
+         Looks for known promoters if they exists within your integrons element.
+@@ -728,6 +750,7 @@
+         full = full.reset_index()
+         full.columns = ["element"] + list(full.columns[1:])
+         full["type"] = self.type()
++        full["integron_class"] = self.integron_class()
+         full["ID_replicon"] = self.replicon.id
+         full["ID_integron"] = id(self)  # uniq identifier of a given Integron
+         full["default"] = "Yes" if not self.cfg.local_max else "No"
+--- /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/results.py.bak_integron_class	2026-12-14 15:20:41.698200120 +0800
++++ /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/results.py	2026-12-16 14:46:10.661416326 +0800
+@@ -56,7 +56,7 @@
+     integrons_describe = integrons_describe[["ID_integron", "ID_replicon", "element",
+                                              "pos_beg", "pos_end", "strand", "evalue",
+                                              "type_elt", "annotation", "model",
+-                                             "type", "default", "distance_2attC", "considered_topology"]]
++                                             "type", "default", "distance_2attC", "considered_topology", "integron_class"]]
+     integrons_describe['evalue'] = integrons_describe.evalue.astype(float)
+     integrons_describe.sort_values(["ID_integron", "pos_beg", "evalue"], inplace=True)
+     integrons_describe.index = list(range(len(integrons_describe)))
+@@ -110,7 +110,7 @@
+         agg_results = pd.DataFrame(columns=['ID_integron', 'ID_replicon', 'element',
+                                             'pos_beg', 'pos_end', 'strand', 'evalue',
+                                             'type_elt', 'annotation', 'model', 'type', 'default',
+-                                            'distance_2attC', 'considered_topology'])
++                                            'distance_2attC', 'considered_topology', 'integron_class'])
+     return agg_results
+ 
+ 

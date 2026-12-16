@@ -57,6 +57,8 @@ step gbk      300 python3 "$SCRIPT_DIR/fna2gbk.py" --fna genome.fna --gff anno.g
 
 write_status '{"done":false,"stage":"pulse"}'
 step pulse 900 bash -c "\"$PULSE_BIN\" -datadir \"$PULSE_DB\" -threads 1 genome.fna > pulse.tsv 2> pulse.err"
+write_status '{"done":false,"stage":"plasmid_typing"}'
+step plasmid_typing 60 python3 "$SCRIPT_DIR/annotate_pulse_plsdb.py" --pulse pulse.tsv --out plasmid_typing.tsv --db "$PLSDB_TYPING_DB"
 
 write_status '{"done":false,"stage":"icefinder"}'
 step ice 600 python3 -m icefinder_opt.cli assembly -i genome.fna -o ice_out -t 1
@@ -68,7 +70,7 @@ write_status '{"done":false,"stage":"isfinder"}'
 step isfinder 300 bash -c "abricate --db isfinder --minid 80 --mincov 80 --quiet genome.fna > isfinder.tsv 2> isfinder.err"
 
 write_status '{"done":false,"stage":"integron"}'
-step integron 900 integron_finder --local-max --cpu 1 --outdir inf_out --prot-file anno.faa --annot-parser "$SCRIPT_DIR/integron_annot_parser.py" genome.fna
+step integron 900 integron_finder --local-max --promoter-attI --cpu 1 --outdir inf_out --prot-file anno.faa --annot-parser "$SCRIPT_DIR/integron_annot_parser.py" genome.fna
 
 write_status '{"done":false,"stage":"tn3"}'
 step tn3 600 python3 "$TN3_TA_FINDER" -f genome.fna -o tn3_out -t 1
@@ -114,5 +116,5 @@ os.replace(tmp, st)
 PY
 
 # 清理大体积中间文件；保留分类/坐标结果（isfinder.tsv, comp_tn.tsv, ice_out/ICE_*.tsv,
-# phispy_out/prophage_coordinates.tsv, inf_out/.../*.integrons|summary, pulse.tsv, tn3_out/genome.txt）
+# phispy_out/prophage_coordinates.tsv, inf_out/.../*.integrons|summary, pulse.tsv, plasmid_typing.tsv, tn3_out/genome.txt）
 rm -rf genome.fna anno.gff anno.faa anno.ffn anno.tbl genome.gbk phispy_out/genome.gbk tn3_out/tblastn tn3_out/tmp
