@@ -75,9 +75,8 @@ git clone https://github.com/famiji/MGEseeker.git
 git clone https://github.com/famiji/pulse.git
 ```
 
-> The Pulse source repository must be accessible to the installing user. If it is private or
-> unavailable, obtain a Pulse binary separately and set `PULSE_BIN=/path/to/pulse` instead of
-> building from source.
+> Pulse is a separate repository ([famiji/pulse](https://github.com/famiji/pulse)). If you
+> already have a Pulse binary, you can skip the clone/build and set `PULSE_BIN=/path/to/pulse`.
 
 ### 2. Install micromamba and the three environments
 
