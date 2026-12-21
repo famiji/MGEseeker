@@ -1,5 +1,5 @@
---- /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/integron.py.bak_integron_class	2026-12-14 15:20:41.698200120 +0800
-+++ /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/integron.py	2026-12-16 14:46:10.493413047 +0800
+--- a/lib/python3.12/site-packages/integron_finder/integron.py
++++ b/lib/python3.12/site-packages/integron_finder/integron.py
 @@ -27,6 +27,7 @@
  ####################################################################################
  
@@ -44,8 +44,8 @@
          full["ID_replicon"] = self.replicon.id
          full["ID_integron"] = id(self)  # uniq identifier of a given Integron
          full["default"] = "Yes" if not self.cfg.local_max else "No"
---- /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/results.py.bak_integron_class	2026-12-14 15:20:41.698200120 +0800
-+++ /data2/temgroup/10.zhanganyun/micromamba/envs/mge/lib/python3.12/site-packages/integron_finder/results.py	2026-12-16 14:46:10.661416326 +0800
+--- a/lib/python3.12/site-packages/integron_finder/results.py
++++ b/lib/python3.12/site-packages/integron_finder/results.py
 @@ -56,7 +56,7 @@
      integrons_describe = integrons_describe[["ID_integron", "ID_replicon", "element",
                                               "pos_beg", "pos_end", "strand", "evalue",

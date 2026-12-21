@@ -24,10 +24,19 @@ compact `STATUS.json` summary per genome. Failed steps do not stop the remaining
 
 - Linux x86_64 (the bundled environments target Linux; macOS is not supported by the locks)
 - [micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
-- Git, curl, standard GNU utilities (`gzip`, `timeout`, `awk`)
-- Go toolchain only if building [Pulse](https://github.com/famiji/pulse) from source
-- ~20 GB free disk space for environments, PLSDB, PhiSpy model and pVOG database
+- Git, curl, make, a C compiler, standard GNU utilities (`gzip`, `timeout`, `awk`)
+- Go 1.26.3 if building [Pulse](https://github.com/famiji/pulse) from source
+- **≥25 GB free disk space** on the filesystem where `$MGE_BASE` is installed (environments ~10 GB,
+  PLSDB ~10–12 GB, PhiSpy model ~0.5 GB, working data), plus ~4 GB temporary space in `/tmp` for
+  the PLSDB metadata archive
+- **≥4 GB RAM recommended** (PhiSpy model training uses ~1 GB); on a 2 GB machine add temporary swap
 - A genome assembly in **gzipped FASTA** format (`*.fna.gz`)
+
+On a minimal CentOS/RHEL 8 host, install the basic tools first:
+
+```bash
+sudo yum install -y git make gcc curl gzip tar
+```
 
 Recommended directory layout (all paths are derived from the repo location, and every
 location can be overridden by environment variables):
@@ -49,32 +58,47 @@ $MGE_BASE/                      # default: parent directory of the MGEseeker rep
 
 ## Installation
 
-The commands below assume the recommended layout and Bash.
+The commands below use Bash and a base directory on a filesystem with at least 25 GB free.
+The default is `~/mge`; if your home directory is small (for example on an Alibaba Cloud ECS data
+disk), choose another path such as `/data2/mge` and keep using `MGE_BASE` throughout:
+
+```bash
+export MGE_BASE=${MGE_BASE:-$HOME/mge}
+mkdir -p "$MGE_BASE"
+```
 
 ### 1. Clone the repositories
 
 ```bash
-mkdir -p ~/mge
-cd ~/mge
+cd "$MGE_BASE"
 git clone https://github.com/famiji/MGEseeker.git
 git clone https://github.com/famiji/pulse.git
 ```
 
+> The Pulse source repository must be accessible to the installing user. If it is private or
+> unavailable, obtain a Pulse binary separately and set `PULSE_BIN=/path/to/pulse` instead of
+> building from source.
+
 ### 2. Install micromamba and the three environments
 
 ```bash
-cd ~/mge
-mkdir -p micromamba
-cd micromamba
+mkdir -p "$MGE_BASE/micromamba"
+cd "$MGE_BASE/micromamba"
 curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba
 
-export MAMBA_ROOT_PREFIX=$HOME/mge/micromamba
+export MAMBA_ROOT_PREFIX="$MGE_BASE/micromamba"
 ./bin/micromamba create -y -p "$MAMBA_ROOT_PREFIX/envs/mge" \
-  -f ~/mge/MGEseeker/envs/environment.yml
+  -f "$MGE_BASE/MGEseeker/envs/environment.yml"
 ./bin/micromamba create -y -p "$MAMBA_ROOT_PREFIX/envs/amr" \
-  -f ~/mge/MGEseeker/envs/environment-amr.yml
+  -f "$MGE_BASE/MGEseeker/envs/environment-amr.yml"
 ./bin/micromamba create -y -p "$MAMBA_ROOT_PREFIX/envs/tools" \
   -c conda-forge -c bioconda rush=0.11.1
+```
+
+Clean the package cache after creating the environments to recover several GB of disk space:
+
+```bash
+"$MGE_BASE/micromamba/bin/micromamba" clean --all -y
 ```
 
 The exact package URLs used to build the reference environments are recorded in
@@ -83,23 +107,30 @@ The exact package URLs used to build the reference environments are recorded in
 Apply the local patches to the environments (idempotent):
 
 ```bash
-bash ~/mge/MGEseeker/envs/post_install.sh
+export MGE_BASE MGE_MAMBA="$MGE_BASE/micromamba"
+bash "$MGE_BASE/MGEseeker/envs/post_install.sh"
 ```
 
 `post_install.sh` uses `$MGE_MAMBA` if set, otherwise `$MGE_BASE/micromamba`. If your
-repository is not under `$MGE_BASE/MGEseeker`, export `MGE_BASE` or `MGE_MAMBA` first:
-
-```bash
-export MGE_BASE=$HOME/mge
-export MGE_MAMBA=$HOME/mge/micromamba
-```
+repository is not under `$MGE_BASE/MGEseeker`, export `MGE_BASE` or `MGE_MAMBA` first.
 
 ### 3. Build Pulse
 
-Pulse requires BLAST+ and Mash, which are already installed in the `mge` environment.
+Pulse requires Go 1.26.3 (and BLAST+ and Mash, which are already installed in the `mge`
+environment). Install Go under `$MGE_BASE/go`:
 
 ```bash
-cd ~/mge/pulse
+curl -Ls https://go.dev/dl/go1.26.3.linux-amd64.tar.gz -o /tmp/go.tgz
+tar -C "$MGE_BASE" -xzf /tmp/go.tgz
+rm -f /tmp/go.tgz
+export PATH="$MGE_BASE/go/bin:$PATH"
+go version
+```
+
+Then build Pulse:
+
+```bash
+cd "$MGE_BASE/pulse"
 make pulse
 cp bin/pulse pulse
 ```
@@ -113,8 +144,7 @@ All database files live under `$MGE_DATA` (default `$MGE_BASE/mge_data`). Create
 directories first:
 
 ```bash
-export MGE_BASE=$HOME/mge
-export MGE_DATA=$MGE_BASE/mge_data
+export MGE_DATA="$MGE_BASE/mge_data"
 mkdir -p "$MGE_DATA"/{models,pvog,plsdb2025_meta,pulse_db}
 ```
 
@@ -130,21 +160,25 @@ Figshare instead. Run `$MGE_BASE/pulse/pulse -check` to verify BLAST/Mash depend
 
 #### 4.2 PLSDB metadata for plasmid classification
 
-Download the PLSDB 2025 metadata archive and extract it so that `typing.csv` and
-`plasmidfinder.csv` are directly inside `$MGE_DATA/plsdb2025_meta`:
+Download the PLSDB 2025 metadata archive and extract only the two tables needed by the
+pipeline (`typing.csv` and `plasmidfinder.csv`) to save ~5 GB of disk:
 
 ```bash
 curl -L -o /tmp/plsdb2025_meta.tar.gz \
   https://ccb-microbe.cs.uni-saarland.de/plsdb2025/download_meta.tar.gz
-tar xzf /tmp/plsdb2025_meta.tar.gz -C "$MGE_DATA/plsdb2025_meta"
-# If the archive has a top-level subdirectory, move its files up:
-# find "$MGE_DATA/plsdb2025_meta" -name typing.csv
+tar xzf /tmp/plsdb2025_meta.tar.gz -C "$MGE_DATA/plsdb2025_meta" \
+  typing.csv plasmidfinder.csv
+rm -f /tmp/plsdb2025_meta.tar.gz
 ```
+
+The archive stores both files at its top level. If you downloaded a different PLSDB
+metadata archive, make sure `typing.csv` and `plasmidfinder.csv` are directly inside
+`$MGE_DATA/plsdb2025_meta`.
 
 Build the compact SQLite lookup used by the per-genome step:
 
 ```bash
-python3 ~/mge/MGEseeker/scripts/build_plsdb_typing_db.py \
+python3 "$MGE_BASE/MGEseeker/scripts/build_plsdb_typing_db.py" \
   --meta-dir "$MGE_DATA/plsdb2025_meta"
 ```
 
@@ -154,7 +188,7 @@ directory or database path with `PLSDB_META_DIR` / `PLSDB_TYPING_DB`.
 #### 4.3 pVOG consensus DIAMOND database
 
 ```bash
-bash ~/mge/MGEseeker/scripts/build_pvog_db.sh
+bash "$MGE_BASE/MGEseeker/scripts/build_pvog_db.sh"
 ```
 
 This downloads Phigaro's `allpvoghmms`, emits consensus sequences and builds
@@ -163,7 +197,7 @@ This downloads Phigaro's `allpvoghmms`, emits consensus sequences and builds
 #### 4.4 ISfinder database for abricate
 
 ```bash
-bash ~/mge/MGEseeker/scripts/build_isfinder_db.sh
+bash "$MGE_BASE/MGEseeker/scripts/build_isfinder_db.sh"
 ```
 
 This downloads [famiji/ISfinder-database](https://github.com/famiji/ISfinder-database),
@@ -180,11 +214,19 @@ because of training; later runs reuse the cached model. Set `PHISPY_RF_MODEL` to
 model at another path. Model metadata (features, checksum, training rows) is in
 `models/phispy_rf500_seed42.json`.
 
+On a memory-constrained machine (2 GB RAM, no swap), add temporary swap before the first
+run to avoid the OOM killer, for example:
+
+```bash
+sudo fallocate -l 2G /swapfile_mge && sudo chmod 600 /swapfile_mge
+sudo mkswap /swapfile_mge && sudo swapon /swapfile_mge
+```
+
 ### 5. Check the installation
 
 ```bash
-source ~/mge/MGEseeker/scripts/config.sh
-command -v prodigal aragorn diamond hmmemit abricate integron_finder rush
+source "$MGE_BASE/MGEseeker/scripts/config.sh"
+command -v prodigal aragorn diamond hmmemit abricate integron_finder rush makeblastdb mash
 "$PULSE_BIN" -check
 ```
 
@@ -200,7 +242,7 @@ contains `rush`.
 The input must be a gzipped FASTA file. The work directory is recreated on every run:
 
 ```bash
-cd ~/mge/MGEseeker
+cd "$MGE_BASE/MGEseeker"
 scripts/mge_pipeline.sh /path/to/genome.fna.gz /path/to/workdir
 ```
 
@@ -228,6 +270,10 @@ scripts/mge_batch.sh genomes.list results/batch 16
 ```
 
 - The third argument is the number of concurrent genomes (default `2`).
+- **Choose the concurrency for your machine**: each genome can use ~1–2 GB RAM and runs PhiSpy
+  with 2 threads plus BLAST. On a 2-vCPU / 2 GB host use `jobs=1`; running two genomes concurrently
+  on such a host caused heavy swap/thrashing, timeout of the PhiSpy step (exit 124), and an
+  unresponsive SSH session during testing.
 - Genome basenames (without `.fna.gz`) must be unique and are used as output directory names.
 - Re-running the same batch skips genomes with a clean `STATUS.json` and retries failed
   or incomplete genomes.
@@ -265,12 +311,11 @@ Each genome work directory contains:
 
 `STATUS.json` values:
 
-- integer: step completed and reported that many elements;
-- `NA`: no elements or no output from the step;
-- `FAILED`: the step produced output-like counts but exited non-zero.
+- integer (`0` included): step exited 0 and reported that many elements;
+- `"FAILED"`: the step exited non-zero (including a step that produced no output).
 
-Because a failed step with zero output can also appear as `NA`, always use the exit code
-in `timings.tsv` when diagnosing a failure. Large intermediates (`genome.fna`,
+Use the exit code column of `timings.tsv` and the corresponding `<step>.log` to diagnose a
+failure. Large intermediates (`genome.fna`,
 `genome.gbk`, `anno.*` and temporary BLAST directories) are deleted after each genome.
 
 ### `plasmid_typing.tsv` columns
@@ -439,8 +484,8 @@ step; check the matching `<step>.log`.
 Verify `plsdb_typing.sqlite` exists and rebuild it:
 
 ```bash
-export PLSDB_META_DIR=$HOME/mge/mge_data/plsdb2025_meta
-python3 ~/mge/MGEseeker/scripts/build_plsdb_typing_db.py --meta-dir "$PLSDB_META_DIR"
+export PLSDB_META_DIR="$MGE_BASE/mge_data/plsdb2025_meta"
+python3 "$MGE_BASE/MGEseeker/scripts/build_plsdb_typing_db.py" --meta-dir "$PLSDB_META_DIR"
 ls -lh "$PLSDB_META_DIR/plsdb_typing.sqlite"
 ```
 
@@ -449,7 +494,7 @@ ls -lh "$PLSDB_META_DIR/plsdb_typing.sqlite"
 The batch runner uses `rush` from the `tools` environment. Check:
 
 ```bash
-source ~/mge/MGEseeker/scripts/config.sh
+source "$MGE_BASE/MGEseeker/scripts/config.sh"
 command -v rush
 ```
 
@@ -470,13 +515,26 @@ Pulse uses tools from the `mge` environment (`blastn`, `makeblastdb`, `mash`). S
 `scripts/config.sh` before running or check:
 
 ```bash
-source ~/mge/MGEseeker/scripts/config.sh
+source "$MGE_BASE/MGEseeker/scripts/config.sh"
 "$PULSE_BIN" -check
 ls "$PULSE_DB/plsdb/sequences.msh"
 ```
 
 If the database is missing or incomplete, rerun `pulse --getdb --china --segs 5
--datadir "$PULSE_DB"`.
+-datadir "$PULSE_DB"`. The ScienceDB mirror (`--china`) can be slow or stall from some
+networks/Hong Kong; retry later or omit `--china` to use Figshare where it is reachable.
+If the download stalls partway, remove the incomplete `*.dl.*` files and retry, or build the
+Pulse database manually from the PLSDB sequences FASTA:
+
+```bash
+cd "$PULSE_DB/plsdb"
+bzip2 -dc sequences.fasta.bz2 > sequences.fasta
+makeblastdb -in sequences.fasta -dbtype nucl -parse_seqids -out sequences
+mash sketch -i -k 21 -s 100 sequences.fasta -o sequences
+```
+
+The pulse database also needs `nuccore.csv`, `taxonomy.csv` and `biosample.csv` beside those
+files.
 
 ### Relative input/work paths
 
