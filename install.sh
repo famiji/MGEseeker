@@ -52,7 +52,7 @@ fi
 
 if [ ! -d "$MGE_MAMBA/envs/mge" ]; then
   echo "==> Creating environment..."
-  "$MGE_MAMBA/bin/micromamba" create -y -p "$MGE_MAMBA/envs/mge" -f "$REPO_ROOT/envs/environment.yml"
+  "$MGE_MAMBA/bin/micromamba" create -y --no-pyc -p "$MGE_MAMBA/envs/mge" -f "$REPO_ROOT/envs/environment.yml"
   "$MGE_MAMBA/bin/micromamba" clean --all -y >/dev/null 2>&1 || true
 fi
 
