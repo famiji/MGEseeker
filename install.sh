@@ -57,7 +57,7 @@ fi
 if [ ! -x "$MGE_BASE/fuse/fuse" ]; then
   echo "==> Downloading Fuse..."
   curl -Ls -o /tmp/mgeseeker_fuse.tar.gz \
-    https://github.com/famiji/fuse/releases/latest/download/fuse_Linux_x86_64.tar.gz
+    https://github.com/famiji/fuse/releases/download/v1.0.1/fuse_1.0.1_Linux_x86_64.tar.gz
   tar xzf /tmp/mgeseeker_fuse.tar.gz -C "$MGE_BASE/fuse" fuse
   rm -f /tmp/mgeseeker_fuse.tar.gz
   chmod +x "$MGE_BASE/fuse/fuse"
