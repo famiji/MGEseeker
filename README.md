@@ -32,12 +32,6 @@ compact `STATUS.json` summary per genome. Failed steps do not stop the remaining
 - **≥4 GB RAM recommended** (PhiSpy model training uses ~1 GB); on a 2 GB machine add temporary swap
 - A genome assembly in **gzipped FASTA** format (`*.fna.gz`)
 
-On a minimal CentOS/RHEL 8 host, install the basic tools first:
-
-```bash
-sudo yum install -y git make gcc curl gzip tar
-```
-
 Recommended directory layout (all paths are derived from the repo location, and every
 location can be overridden by environment variables):
 
@@ -57,6 +51,12 @@ $MGE_BASE/                      # default: parent directory of the MGEseeker rep
 ---
 
 ## Installation
+
+On a minimal CentOS/RHEL 8 host, install the basic tools first:
+
+```bash
+sudo yum install -y git make gcc curl gzip tar
+```
 
 The commands below use Bash and a base directory on a filesystem with at least 25 GB free.
 The default is `~/mge`; if your home directory is small (for example on an Alibaba Cloud ECS data
