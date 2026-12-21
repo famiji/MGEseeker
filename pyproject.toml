@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mgeseeker"
+version = "2.0.0"
+description = "Unified pipeline for detecting bacterial mobile genetic elements (plasmids, ICE/IME, prophages, IS, integrons, Tn3, composite transposons)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "famiji" }]
+keywords = [
+    "bioinformatics",
+    "genomics",
+    "mobile-genetic-elements",
+    "plasmids",
+    "prophages",
+    "integrons",
+    "transposons",
+]
+
+[project.urls]
+Homepage = "https://github.com/famiji/MGEseeker"
+Repository = "https://github.com/famiji/MGEseeker"
+Issues = "https://github.com/famiji/MGEseeker/issues"
+
+[project.scripts]
+mgeseeker = "mgeseeker.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mgeseeker*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]

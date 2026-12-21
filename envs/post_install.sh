@@ -1,9 +1,5 @@
 #!/bin/bash
-# Apply source patches to the micromamba envs (idempotent).
-#
-# The envs are expected to exist (built from envs/environment.yml and
-# envs/environment-amr.yml with micromamba); this script only applies the
-# API/patches under patches/ to their site-packages / bin files.
+# Apply source patches to the micromamba `mge` env (idempotent).
 #
 # Usage: bash envs/post_install.sh
 set -u
@@ -27,5 +23,4 @@ for p in "$REPO"/patches/isescan_*.patch "$REPO"/patches/integron_*.patch "$REPO
   [ -f "$p" ] || continue
   apply_patch "$M/envs/mge" "$p"
 done
-apply_patch "$M/envs/amr" "$REPO/patches/abricate_megablast.patch"
 echo "All patches applied."
