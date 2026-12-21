@@ -39,12 +39,12 @@ export MGE_ROOT="$REPO_ROOT"
 export MGE_BASE MGE_MAMBA MGE_DATA
 
 if [ -z "${PIP_INDEX_URL:-}" ]; then
-  if curl -sS --max-time 2 -o /dev/null https://pypi.org/simple/; then
+  if curl -fsSI --max-time 3 https://pypi.org/simple/ >/dev/null 2>&1; then
     export PIP_INDEX_URL="https://pypi.org/simple"
-  elif curl -sS --max-time 2 -o /dev/null https://pypi.tuna.tsinghua.edu.cn/simple/; then
+  elif curl -fsSI --max-time 3 https://pypi.tuna.tsinghua.edu.cn/simple/ >/dev/null 2>&1; then
     export PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
     echo "==> Using PyPI mirror: $PIP_INDEX_URL"
-  elif curl -sS --max-time 2 -o /dev/null https://mirrors.aliyun.com/pypi/simple/; then
+  elif curl -fsSI --max-time 3 https://mirrors.aliyun.com/pypi/simple/ >/dev/null 2>&1; then
     export PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"
     echo "==> Using PyPI mirror: $PIP_INDEX_URL"
   fi
