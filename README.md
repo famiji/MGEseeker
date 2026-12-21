@@ -311,7 +311,8 @@ Each genome work directory contains:
 
 `STATUS.json` values:
 
-- integer (`0` included): step exited 0 and reported that many elements;
+- integer (`0` included): step exited 0 and reported that many elements (`integron` counts unique
+  `ID_integron` values, not individual component rows);
 - `"FAILED"`: the step exited non-zero (including a step that produced no output).
 
 Use the exit code column of `timings.tsv` and the corresponding `<step>.log` to diagnose a

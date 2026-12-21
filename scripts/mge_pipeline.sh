@@ -87,7 +87,7 @@ PH_N=$( [ -f phispy_out/prophage_coordinates.tsv ] && wc -l < phispy_out/prophag
 PH_OK=$(awk -F'\t' '$1=="phispy"{print ($3==0?"1":"0")}' "$TIME")
 IS_N=$( [ -f isfinder.tsv ] && tail -n +2 isfinder.tsv | wc -l || echo 0)
 IS_OK=$(awk -F'\t' '$1=="isfinder"{print ($3==0?"1":"0")}' "$TIME")
-IN_N=$(grep -hv "^#" inf_out/*/*.integrons 2>/dev/null | wc -l)
+IN_N=$(find inf_out -type f -name '*.integrons' -exec cat {} + 2>/dev/null | awk -F'\t' '!/^#/ && $1!="ID_integron" && $1!="" && !seen[$1]++ {n++} END {print n+0}')
 IN_OK=$(awk -F'\t' '$1=="integron"{print ($3==0?"1":"0")}' "$TIME")
 
 PL_N=$( [ -f pulse.tsv ] && tail -n +2 pulse.tsv | wc -l || echo 0 )
