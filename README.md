@@ -18,105 +18,34 @@ Every genome run also writes a unified table (`mges.tsv`), a compact status summ
 
 ## Requirements
 
-- Linux x86_64 (bundled micromamba environments target Linux)
-- [micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
-- Python 3.10+ (for the `mgeseeker` CLI package)
-- ≥25 GB free disk space where `$MGE_BASE` lives, plus ~4 GB temporary space in `/tmp`
-- ≥4 GB RAM recommended (on a 2 GB host, add temporary swap and use `-j 1`)
+- Linux x86_64
+- ≥25 GB free disk space at your chosen install directory
+- ≥4 GB RAM recommended (on a 2 GB host, use `-j 1`)
 - Input genome assemblies in `.fna.gz` or `.fna` format
 
 ---
 
 ## Installation
 
-On a minimal CentOS/RHEL 8 host, install basic system tools first:
+Choose an install directory (for example `~/mge`) and run the installer:
 
 ```bash
-sudo yum install -y git make gcc curl gzip tar
-```
-
-Choose a base directory with ≥25 GB free space:
-
-```bash
-export MGE_BASE=${MGE_BASE:-$HOME/mge}
-export MGE_DATA="$MGE_BASE/mge_data"
-mkdir -p "$MGE_BASE" "$MGE_DATA"/{models,pvog,plsdb2025_meta,pulse_db}
-```
-
-### 1. Clone MGEseeker and install the CLI
-
-```bash
-cd "$MGE_BASE"
 git clone https://github.com/famiji/MGEseeker.git
-pip install -e "$MGE_BASE/MGEseeker"
-mgeseeker --version
+cd MGEseeker
+./install.sh ~/mge
 ```
 
-### 2. Install the single micromamba environment and apply patches
+The installer automatically fetches a portable runtime, creates the environment, applies patches, downloads `pulse` and `fuse`, installs the `mgeseeker` CLI, and downloads/builds all required databases (PLSDB, PLSDB typing metadata, pVOG, and ISfinder). The PhiSpy model is trained and cached automatically on the first run.
 
-MGEseeker now needs only **one** micromamba environment (`mge`). Both `pulse` and `fuse` are distributed as standalone binaries, and `mgeseeker batch` uses Python concurrency natively.
+Add `mgeseeker` to your shell `PATH`:
 
 ```bash
-mkdir -p "$MGE_BASE/micromamba"
-cd "$MGE_BASE/micromamba"
-curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba
-
-export MAMBA_ROOT_PREFIX="$MGE_BASE/micromamba"
-./bin/micromamba create -y -p "$MAMBA_ROOT_PREFIX/envs/mge" \
-  -f "$MGE_BASE/MGEseeker/envs/environment.yml"
-
-./bin/micromamba clean --all -y
-mgeseeker patch
+export MGE_BASE=~/mge
+export PATH="$MGE_BASE/micromamba/envs/mge/bin:$PATH"
 ```
 
-### 3. Install Pulse and Fuse binaries
-
-Download the prebuilt Linux x86_64 binaries from [Pulse Releases](https://github.com/famiji/pulse/releases) and [Fuse Releases](https://github.com/famiji/fuse/releases):
-
-```bash
-mkdir -p "$MGE_BASE/pulse" "$MGE_BASE/fuse"
-curl -L -o "$MGE_BASE/pulse/pulse" \
-  https://github.com/famiji/pulse/releases/latest/download/pulse-linux-amd64
-chmod +x "$MGE_BASE/pulse/pulse"
-
-curl -L -o /tmp/fuse.tar.gz \
-  https://github.com/famiji/fuse/releases/latest/download/fuse_Linux_x86_64.tar.gz
-tar xzf /tmp/fuse.tar.gz -C "$MGE_BASE/fuse" fuse
-rm -f /tmp/fuse.tar.gz
-chmod +x "$MGE_BASE/fuse/fuse"
-```
-
-Or build either tool from source ([famiji/pulse](https://github.com/famiji/pulse), [famiji/fuse](https://github.com/famiji/fuse)).
-
-### 4. Download and build databases
-
-```bash
-# PLSDB (Pulse) + pVOG (PhiSpy) + ISfinder (Fuse)
-mgeseeker db --china --segs 5
-```
-
-Omit `--china` to fetch PLSDB from Figshare instead of the ScienceDB mirror.
-
-Then download the two PLSDB 2025 metadata tables used for plasmid typing:
-
-```bash
-curl -L -o /tmp/plsdb2025_meta.tar.gz \
-  https://ccb-microbe.cs.uni-saarland.de/plsdb2025/download_meta.tar.gz
-tar xzf /tmp/plsdb2025_meta.tar.gz -C "$MGE_DATA/plsdb2025_meta" \
-  typing.csv plasmidfinder.csv
-rm -f /tmp/plsdb2025_meta.tar.gz
-
-python3 "$MGE_BASE/MGEseeker/scripts/build_plsdb_typing_db.py" \
-  --meta-dir "$MGE_DATA/plsdb2025_meta"
-```
-
-The PhiSpy RandomForest model (`phispy_rf500_seed42.joblib`, ~444 MB) is trained automatically on the first run and cached under `$MGE_DATA/models/`.
-
-### 5. Verify installation
-
-```bash
-mgeseeker check
-```
+Useful installer options:
+- `./install.sh ~/mge --skip-db` — install tools and CLI only, skip database downloads.
 
 ---
 
