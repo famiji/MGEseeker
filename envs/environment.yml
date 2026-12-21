@@ -1,19 +1,18 @@
 name: mge
 channels:
-  - bioconda
   - conda-forge
+  - bioconda
 dependencies:
   - python=3.12
   - pip
-  - prodigal=2.6.3
-  - aragorn=1.2.41
-  - hmmer=3.4
-  - infernal=1.1.5
-  - blast=2.16.0
-  - diamond=2.1.10
-  - mash=2.3
+  - prodigal
+  - aragorn
+  - hmmer
+  - infernal
+  - blast
+  - diamond
+  - mash
   - vmatch
-  - curl
   - patch
   - pip:
       - biopython
