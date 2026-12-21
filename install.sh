@@ -38,6 +38,18 @@ export MAMBA_ROOT_PREFIX="$MGE_MAMBA"
 export MGE_ROOT="$REPO_ROOT"
 export MGE_BASE MGE_MAMBA MGE_DATA
 
+if [ -z "${PIP_INDEX_URL:-}" ]; then
+  if curl -sS --max-time 2 -o /dev/null https://pypi.org/simple/; then
+    export PIP_INDEX_URL="https://pypi.org/simple"
+  elif curl -sS --max-time 2 -o /dev/null https://pypi.tuna.tsinghua.edu.cn/simple/; then
+    export PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+    echo "==> Using PyPI mirror: $PIP_INDEX_URL"
+  elif curl -sS --max-time 2 -o /dev/null https://mirrors.aliyun.com/pypi/simple/; then
+    export PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"
+    echo "==> Using PyPI mirror: $PIP_INDEX_URL"
+  fi
+fi
+
 if [ ! -d "$MGE_MAMBA/envs/mge" ]; then
   echo "==> Creating environment..."
   "$MGE_MAMBA/bin/micromamba" create -y -p "$MGE_MAMBA/envs/mge" -f "$REPO_ROOT/envs/environment.yml"
