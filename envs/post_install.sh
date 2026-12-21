@@ -19,7 +19,7 @@ apply_patch() {
   fi
 }
 
-for p in "$REPO"/patches/isescan_*.patch "$REPO"/patches/integron_*.patch "$REPO"/patches/phispy_*.patch; do
+for p in "$REPO"/patches/integron_*.patch "$REPO"/patches/phispy_*.patch; do
   [ -f "$p" ] || continue
   apply_patch "$M/envs/mge" "$p"
 done
