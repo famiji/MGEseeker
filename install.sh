@@ -80,7 +80,7 @@ echo "==> Installing mgeseeker CLI..."
 
 if [ "$SKIP_DB" -eq 0 ]; then
   echo "==> Downloading and building databases..."
-  "$MGE_MAMBA/envs/mge/bin/mgeseeker" db --china --segs 5
+  "$MGE_MAMBA/envs/mge/bin/mgeseeker" db --china --segs 1
   if [ ! -f "$MGE_DATA/plsdb2025_meta/plsdb_typing.sqlite" ]; then
     curl -Ls -o /tmp/plsdb2025_meta.tar.gz \
       https://ccb-microbe.cs.uni-saarland.de/plsdb2025/download_meta.tar.gz

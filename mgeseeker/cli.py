@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_db = sub.add_parser("db", help="Download/build Pulse PLSDB, pVOG and ISfinder databases")
     p_db.add_argument("--china", action="store_true", help="Use ScienceDB mirror for PLSDB")
-    p_db.add_argument("--segs", type=int, default=5, help="Parallel segments for Pulse --getdb [5]")
+    p_db.add_argument("--segs", type=int, default=1, help="Parallel segments for Pulse --getdb [1]")
 
     return ap
 
