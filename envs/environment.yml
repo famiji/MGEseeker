@@ -14,12 +14,11 @@ dependencies:
   - mash
   - vmatch
   - patch
-  - pip:
-      - biopython
-      - numpy
-      - pandas
-      - scikit-learn
-      - joblib
-      - macsyfinder
-      - integron_finder==2.0.6
-      - PhiSpy==5.0.10
+  - biopython
+  - numpy
+  - pandas
+  - scikit-learn
+  - joblib
+  - macsyfinder
+  - integron_finder=2.0.6
+  - phispy=5.0.10
