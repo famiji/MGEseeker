@@ -86,6 +86,12 @@ def fetch_db(cfg: MGEConfig | None = None, *, china: bool = False, segs: int = 5
     if subprocess.run(pulse_cmd, env=env, check=False).returncode != 0:
         return 1
 
+    # Remove the 7 GB raw PLSDB FASTA once the BLAST index is present.
+    plsdb_dir = cfg.pulse_db / "plsdb"
+    raw_fasta = plsdb_dir / "sequences.fasta"
+    if raw_fasta.is_file() and (plsdb_dir / "sequences.nin").is_file():
+        raw_fasta.unlink(missing_ok=True)
+
     scripts = cfg.mge_root / "scripts"
     for sh in ("build_pvog_db.sh", "build_isfinder_db.sh"):
         if subprocess.run(["bash", str(scripts / sh)], env=env, check=False).returncode != 0:
