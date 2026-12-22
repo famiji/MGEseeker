@@ -80,7 +80,26 @@ echo "==> Installing mgeseeker CLI..."
 
 if [ "$SKIP_DB" -eq 0 ]; then
   echo "==> Downloading and building databases..."
-  "$MGE_MAMBA/envs/mge/bin/mgeseeker" db --china --segs 1
+  PLSDB_DIR="$MGE_DATA/pulse_db/plsdb"
+  mkdir -p "$PLSDB_DIR"
+  if [ ! -f "$PLSDB_DIR/sequences.nin" ]; then
+    curl -Ls -o /tmp/plsdb_blastdb.tar.gz \
+      https://github.com/famiji/MGEseeker/releases/latest/download/plsdb_blastdb.tar.gz || true
+    if [ -s /tmp/plsdb_blastdb.tar.gz ]; then
+      tar xzf /tmp/plsdb_blastdb.tar.gz -C "$PLSDB_DIR"
+    fi
+    rm -f /tmp/plsdb_blastdb.tar.gz
+  fi
+  if [ ! -f "$PLSDB_DIR/sequences.msh" ]; then
+    curl -Ls -o "$PLSDB_DIR/sequences.msh" \
+      https://github.com/famiji/MGEseeker/releases/latest/download/sequences.msh || true
+  fi
+  if [ -f "$PLSDB_DIR/sequences.nin" ] && [ -s "$PLSDB_DIR/sequences.msh" ]; then
+    bash "$REPO_ROOT/scripts/build_pvog_db.sh"
+    bash "$REPO_ROOT/scripts/build_isfinder_db.sh"
+  else
+    "$MGE_MAMBA/envs/mge/bin/mgeseeker" db --china --segs 1
+  fi
   if [ ! -f "$MGE_DATA/plsdb2025_meta/plsdb_typing.sqlite" ]; then
     curl -Ls -o "$MGE_DATA/plsdb2025_meta/plsdb_typing.sqlite" \
       https://github.com/famiji/MGEseeker/releases/latest/download/plsdb_typing.sqlite
